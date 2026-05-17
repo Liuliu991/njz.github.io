@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三角洲行动 - 战备总值+护甲耐久版</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,sans-serif}
+body{background:#0f172a;color:#e2e8f0;padding:12px;display:flex;justify-content:center}
+.game{width:100%;max-width:720px;background:#1e293b;border-radius:16px;padding:20px}
+h1{text-align:center;color:#0ea5e9;margin-bottom:16px}
+.stage{display:none}
+.stage.active{display:block}
+
+.main-menu{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.menu-btn{padding:14px;font-size:15px;border-radius:10px;border:none;color:#fff;cursor:pointer}
+.btn-map{background:#0ea5e9}
+.btn-shop{background:#1d4ed8}
+.btn-ready{background:#eab308}
+.btn-warehouse{background:#7e22ce}
+.btn-value{background:#9333ea}
+.money{text-align:center;font-size:18px;color:#fbbf24;margin:10px 0}
+.equip-info{text-align:center;font-size:14px;color:#fff;background:#1e293b;padding:6px;border-radius:8px;margin-bottom:8px}
+.skill-info{text-align:center;font-size:14px;color:#0ff;background:#1e293b;padding:6px;border-radius:8px;margin-bottom:8px}
+.value-info{text-align:center;font-size:14px;color:#ff9800;background:#1e293b;padding:6px;border-radius:8px;margin-bottom:8px}
+
+.map-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.map-item{background:#334155;padding:12px;border-radius:8px}
+.map-item h4{color:#0ea5e9;margin-bottom:6px}
+.map-item p{font-size:13px;color:#cbd5e1;margin-bottom:8px}
+.btn-go{background:#0ea5e9;color:white;padding:6px 10px;border:none;border-radius:6px;width:100%}
+
+.skill-select{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.skill-btn{padding:10px;border-radius:8px;border:none;color:white}
+.skill-1{background:#22c55e}
+.skill-2{background:#f97316}
+.skill-3{background:#0ea5e9}
+.skill-4{background:#a855f7}
+
+.bag-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.bag-item{background:#334155;padding:6px;border-radius:6px;text-align:center;font-size:12px}
+.bag-item .icon{font-size:16px}
+.log{background:#0f172a;border-radius:8px;padding:8px;height:100px;overflow-y:auto;font-size:13px;margin:8px 0}
+.bar{height:12px;border-radius:6px;background:#334155;overflow:hidden;margin:3px 0}
+.bar .fill{height:100%;transition:width 0.3s}
+.hp .fill{background:#dc2626}
+.armor .fill{background:#1d4ed8}
+.head .fill{background:#9333ea}
+.shield .fill{background:#0ff}
+.status-mini{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.box-mini{background:#0f172a;padding:8px;border-radius:8px}
+.btn-action{padding:8px 10px;border-radius:6px;border:none;color:white;margin:3px;width:100%}
+.btn-blue{background:#1d4ed8}
+.btn-red{background:#dc2626}
+.btn-orange{background:#f97316}
+.btn-gray{background:#6b7280}
+.btn-skill{background:#0ff;color:#000;padding:8px;margin-top:6px;width:100%}
+.btn-heal{background:#10b981}
+.btn-repair{background:#3b82f6}
+
+.pwd-wheels{display:flex;justify-content:center;gap:8px;margin:16px 0}
+.wheel-col{width:50px;height:160px;background:#0f172a;border:2px solid #475569;border-radius:8px;overflow:hidden;position:relative}
+.wheel-track{position:absolute;left:0;top:0;width:100%;animation: wheelRoll 6s linear infinite;}
+@keyframes wheelRoll {0%{transform:translateY(0)}100%{transform:translateY(-432px)}}
+.char-item{height:36px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:bold;color:#94a3b8}
+.char-item.green{color:#22c55e;text-shadow:0 0 8px #22c55e}
+.pwd-display{text-align:center;font-size:20px;letter-spacing:6px;color:#22c55e;margin:8px 0}
+
+.slot-grid{background:#1e293b;border:2px solid #334155;border-radius:12px;padding:10px;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;min-height:220px}
+.slot{border-radius:6px;min-height:60px;display:none;justify-content:center;align-items:center;flex-direction:column}
+.slot .icon{font-size:20px}
+.slot .name{font-size:11px;margin-top:2px}
+.slot.scanning::after{content:"";position:absolute;inset:0;border-radius:6px;background:#22c55e;animation:scan 1.2s infinite}
+@keyframes scan{0%{opacity:0.2}50%{opacity:0.6}100%{opacity:0.2}}
+.slot-1{grid-column:span 1}
+.slot-2{grid-column:span 2}
+.slot-3{grid-column:span 3}
+.slot-2x3{grid-column:span 2;grid-row:span 3}
+
+.bg-yellow{background:#eab308!important}
+.bg-blue{background:#1d4ed8!important}
+.bg-purple{background:#7e22ce!important}
+.bg-red{background:#dc2626!important}
+
+.morse-hint{background:#0f172a;border:1px solid #475569;border-radius:8px;padding:8px;margin:10px 0;text-align:center;font-size:15px;color:#fbbf24;font-family:monospace;letter-spacing:2px}
+.pc-layout{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.morse-table{background:#111;padding:10px;border-radius:10px;line-height:1.6}
+#pwd-input{width:100px;text-align:center;font-size:18px;padding:6px}
+
+.secure-box{background:#1e293b;border:2px solid #0ff;border-radius:12px;padding:8px;margin:10px 0}
+.secure-title{color:#0ff;font-size:14px;text-align:center;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="game">
+<h1>三角洲行动</h1>
+<div id="money" class="money">货币：0</div>
+<div id="current-equip" class="equip-info">当前装备：刀 | 甲：0 | 头：0</div>
+<div id="skill-info" class="skill-info">技能：未选择 | 充能：0/3</div>
+<div id="value-info" class="value-info">战备总值：0 | 护甲状态：完好</div>
+
+<!-- 主界面 -->
+<div id="main" class="stage active">
+  <div class="main-menu">
+    <button class="menu-btn btn-map" onclick="goMap()">进入地图</button>
+    <button class="menu-btn btn-shop" onclick="goShop()">装备商店</button>
+    <button class="menu-btn btn-ready" onclick="goReady()">战备界面</button>
+    <button class="menu-btn btn-warehouse" onclick="goWarehouse()">仓库</button>
+    <button class="menu-btn btn-value" onclick="goValue()">查看战备总值</button>
+  </div>
+</div>
+
+<!-- 战备总值界面 -->
+<div id="value" class="stage">
+  <button class="btn btn-gray" onclick="goMain()">返回</button>
+  <h3>战备总值详情</h3>
+  <div id="value-detail" style="background:#1e293b;padding:10px;border-radius:8px;margin:10px 0"></div>
+</div>
+
+<!-- 战备界面 -->
+<div id="ready" class="stage">
+  <button class="btn btn-gray" onclick="goMain()">返回</button>
+  <h3>战备（穿戴仓库装备）</h3>
+  <div class="bag-grid" id="ready-list"></div>
+</div>
+
+<!-- 地图 -->
+<div id="map" class="stage">
+  <button class="btn btn-gray" onclick="goMain()">返回</button>
+  <div class="map-list" id="map-list"></div>
+</div>
+
+<!-- 技能选择 -->
+<div id="skill-pick" class="stage">
+  <button class="btn btn-gray" onclick="goMap()">返回</button>
+  <h3>选择1个技能（本局仅限1个）</h3>
+  <div class="skill-select">
+    <button class="skill-btn skill-1" onclick="pickSkill(1)">急救｜回满HP</button>
+    <button class="skill-btn skill-2" onclick="pickSkill(2)">缴械｜敌人无法攻击</button>
+    <button class="skill-btn skill-3" onclick="pickSkill(3)">扫描｜下次不遇敌</button>
+    <button class="skill-btn skill-4" onclick="pickSkill(4)">盾牌｜100护盾</button>
+  </div>
+</div>
+
+<!-- 对局 -->
+<div id="battle" class="stage">
+  <button class="btn btn-gray" onclick="evacuate()">撤离</button>
+  <div id="battle-equip" class="equip-info">武器：刀 | 甲：0 | 头：0</div>
+  <div id="battle-skill" class="skill-info">技能：- | 充能：0/3</div>
+  <div id="battle-value" class="value-info">战备总值：0 | 护甲状态：完好</div>
+  <button class="btn-skill" id="use-skill-btn" onclick="useBattleSkill()">使用技能</button>
+  
+  <div class="secure-box">
+    <div class="secure-title">安全箱（最多6格，死亡不掉落）</div>
+    <div class="bag-grid" id="secure-box"></div>
+  </div>
+
+  <div class="status-mini">
+    <div class="box-mini">
+      <div>HP <span id="bh">100</span></div><div class="bar hp"><div class="fill" id="bh-bar"></div></div>
+      <div>护盾 <span id="bs">0</span></div><div class="bar shield"><div class="fill" id="bs-bar"></div></div>
+      <div>甲 <span id="ba">50</span></div><div class="bar armor"><div class="fill" id="ba-bar"></div></div>
+    </div>
+    <div class="box-mini">
+      <div>敌人 <span id="ec">0</span>/<span id="em">12</span></div>
+      <div id="enemy-status">待机</div>
+    </div>
+  </div>
+  <div class="log" id="blog"></div>
+  <div><b>背包</b></div>
+  <div class="bag-grid" id="bag"></div>
+  <div style="display:flex;gap:8px;margin-top:8px">
+    <button class="btn-action btn-blue" onclick="goSafeBattle()">保险箱</button>
+    <button class="btn-action btn-blue" onclick="goPcBattle()">电脑</button>
+    <button class="btn-action btn-red" onclick="startFight()">遭遇敌人</button>
+  </div>
+</div>
+
+<!-- 战斗 -->
+<div id="fight" class="stage">
+  <button class="btn btn-gray" onclick="backBattle()">返回</button>
+  <button class="btn-skill" onclick="useFightSkill()">使用技能</button>
+  <div style="display:flex;gap:6px;margin-top:6px">
+    <button class="btn-action btn-heal" onclick="useMedicine()">使用药物</button>
+    <button class="btn-action btn-repair" onclick="useRepair()">修理护甲</button>
+  </div>
+  <div class="status-mini">
+    <div class="box-mini">
+      <div>HP <span id="pfh">100</span></div><div class="bar hp"><div class="fill" id="pfh-bar"></div></div>
+      <div>护盾 <span id="pfs">0</span></div><div class="bar shield"><div class="fill" id="pfs-bar"></div></div>
+      <div>装甲 <span id="pfa">50</span></div><div class="bar armor"><div class="fill" id="pfa-bar"></div></div>
+    </div>
+    <div class="box-mini">
+      <div>敌人 HP <span id="efh">100</span></div><div class="bar hp"><div class="fill" id="efh-bar"></div></div>
+      <div>装甲 <span id="efa">50</span></div><div class="bar armor"><div class="fill" id="efa-bar"></div></div>
+    </div>
+  </div>
+  <div class="log" id="flog"></div>
+  <div style="display:flex;gap:8px">
+    <button class="btn-action btn-red" onclick="atk(false)">普通攻击</button>
+    <button class="btn-action btn-orange" onclick="atk(true)">重击</button>
+  </div>
+</div>
+
+<!-- 保险箱 -->
+<div id="safe" class="stage">
+  <button class="btn btn-gray" onclick="backBattleFromSafe()">返回</button>
+  <div class="pwd-display" id="safe-pwd">密码：_____</div>
+  <div class="pwd-wheels" id="safe-wheels"></div>
+  <button class="btn btn-blue" onclick="crackSafe()">开启</button>
+  <div class="slot-grid" id="safe-grid"></div>
+</div>
+
+<!-- 电脑 -->
+<div id="pc" class="stage">
+  <button class="btn btn-gray" onclick="backBattleFromPc()">返回</button>
+  <div class="morse-hint">摩斯：<span id="morse"></span></div>
+  <div class="pc-layout">
+    <div class="morse-table">
+      <div>0:----- 1:.---- 2:..--- 3:...-- 4:....-<br>
+      5:..... 6:-.... 7:--... 8:---.. 9:----.</div>
+    </div>
+    <div>
+      <input type="text" maxlength="3" id="pin">
+      <button class="btn btn-blue" onclick="checkPin()">验证</button>
+    </div>
+  </div>
+  <div class="slot-grid" id="pc-grid"></div>
+</div>
+
+<!-- 商店 -->
+<div id="shop" class="stage">
+  <button class="btn btn-gray" onclick="goMain()">返回</button>
+  <div id="shop-list" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;max-height:400px;overflow-y:auto"></div>
+</div>
+
+<!-- 仓库 -->
+<div id="warehouse" class="stage">
+  <button class="btn btn-gray" onclick="goMain()">返回</button>
+  <div id="ware-sell" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px"></div>
+</div>
+
+<script>
+// ====================== 本地储存 ======================
+function saveData(){
+  localStorage.setItem('delta_money', money);
+  localStorage.setItem('delta_warehouse', JSON.stringify(warehouse));
+  localStorage.setItem('delta_player', JSON.stringify(player));
+}
+function loadData(){
+  let m = localStorage.getItem('delta_money');
+  if(m) money = Number(m);
+  let w = localStorage.getItem('delta_warehouse');
+  if(w) warehouse = JSON.parse(w);
+  let p = localStorage.getItem('delta_player');
+  if(p) player = JSON.parse(p);
+  renderAll();
+}
+
+// ====================== 全局数据（新增护甲耐久、破损、价值） ======================
+let money = 1000000;
+let backpack = [];
+let secureBox = [];
+const SECURE_MAX = 6;
+let warehouse = [];
+let currentMap = 0;
+let tempLoot = [];
+
+let player = {
+  hp:100,
+  armor:0,
+  head:0,
+  currArmor:0,
+  currHead:0,
+  weapon:{name:"刀",dmg:34,type:"melee",price:0},
+  armorDurability:0,     // 当前耐久
+  armorMaxDurability:0,  // 最大耐久（=护甲val）
+  armorBroken:false       // 是否破损
+};
+
+let battle = {
+  hp:100, armor:0, head:0, shield:0, maxEnemy:12, enemyCount:0,
+  level:1, safeCount:2, pcCount:2, noEncounter:false
+};
+
+let enemy = {hp:100, armor:50, disarm:false};
+let enemyTurnLock = false;
+
+let skill = {id:0, name:"", charge:1, maxCharge:3, cooldown:2, counter:0};
+
+const maps = [
+  {name:"零号大坝",level:1,safe:2,pc:2,need:0},
+  {name:"长弓溪谷",level:2,safe:3,pc:3,need:50000},
+  {name:"巴克什集市",level:3,safe:5,pc:5,need:150000},
+  {name:"航天基地",level:4,safe:8,pc:8,need:300000},
+];
+
+// ====================== 保险箱物资 ======================
+const safeLoot = [
+  {name:"金币",icon:"🪙",color:"bg-yellow",rate:80,price:10000},
+  {name:"金杯",icon:"☕",color:"bg-yellow",rate:80,price:10000},
+  {name:"珠宝",icon:"👑",color:"bg-yellow",rate:70,price:30000},
+  {name:"女郎",icon:"💁‍♀️",color:"bg-blue",rate:70,price:12000},
+  {name:"望远镜",icon:"🔭",color:"bg-blue",rate:70,price:12000},
+  {name:"牛角",icon:"🐮",color:"bg-purple",rate:50,price:20000},
+  {name:"劳力士",icon:"⌚",color:"bg-red",rate:30,price:50000},
+  {name:"卡牌",icon:"🃏",color:"bg-red",rate:25,price:100000},
+  {name:"步战车",icon:"🚛",color:"bg-red",rate:15,price:800000},
+  {name:"非洲之心",icon:"❤️",color:"bg-red",rate:10,price:1200000},
+];
+
+// ====================== 电脑物资 ======================
+const pcLoot = [
+  {name:"U盘",icon:"📇",price:10000},
+  {name:"储存卡",icon:"💾",price:10000},
+  {name:"光盘",icon:"💿",price:100000},
+  {name:"量子存储",icon:"⬜",price:100000},
+  {name:"曼德尔超算单元",icon:"🔳",price:1000000},
+];
+
+// ====================== 敌人掉落 ======================
+const enemyLoot = [
+  {name:"G17",icon:"🔫",type:"gun",dmg:18,price:8000},
+  {name:"M4A1",icon:"🔫",type:"gun",dmg:28,price:28000},
+  {name:"AKM",icon:"🔫",type:"gun",dmg:35,price:45000},
+  {name:"甲1",icon:"🛡️",type:"armor",val:50,price:5000},
+  {name:"甲2",icon:"🛡️",type:"armor",val:80,price:12000},
+  {name:"头1",icon:"🪖",type:"head",val:30,price:3000},
+  {name:"头2",icon:"🪖",type:"head",val:50,price:8000},
+];
+
+// ====================== 商店（带价格，护甲=满耐久）======================
+const shop = [
+  // 手枪
+  {name:"G17",icon:"🔫",type:"gun",dmg:18,price:8000},
+  {name:"P90",icon:"🔫",type:"gun",dmg:26,price:22000},
+  {name:"沙漠之鹰",icon:"🔫",type:"gun",dmg:42,price:48000},
+  // 步枪
+  {name:"M4A1",icon:"🔫",type:"gun",dmg:30,price:28000},
+  {name:"AKM",icon:"🔫",type:"gun",dmg:38,price:45000},
+  {name:"AUG",icon:"🔫",type:"gun",dmg:52,price:98000},
+  {name:"SCAR-H",icon:"🔫",type:"gun",dmg:68,price:168000},
+  // 高级步枪
+  {name:"MK14",icon:"🔫",type:"gun",dmg:85,price:268000},
+  {name:"AWM",icon:"🔫",type:"gun",dmg:120,price:498000},
+
+  // 护甲（满耐久=val，价格=战备）
+  {name:"轻型甲",icon:"🛡️",type:"armor",val:40,price:6000},
+  {name:"中型甲",icon:"🛡️",type:"armor",val:65,price:14000},
+  {name:"重型甲",icon:"🛡️",type:"armor",val:95,price:32000},
+  {name:"突击甲",icon:"🛡️",type:"armor",val:130,price:78000},
+  {name:"泰坦甲",icon:"🛡️",type:"armor",val:180,price:188000},
+  {name:"战神甲",icon:"🛡️",type:"armor",val:240,price:488000},
+
+  // 头盔
+  {name:"初级头",icon:"🪖",type:"head",val:25,price:4000},
+  {name:"中级头",icon:"🪖",type:"head",val:45,price:9500},
+  {name:"高级头",icon:"🪖",type:"head",val:70,price:22000},
+  {name:"黑金头盔",icon:"🪖",type:"head",val:110,price:128000},
+
+  // 医疗包
+  {name:"绷带",icon:"🩹",type:"medicine",heal:30,price:1500},
+  {name:"急救包",icon:"💊",type:"medicine",heal:60,price:3800},
+  {name:"医疗箱",icon:"💉",type:"medicine",heal:100,price:9800},
+  {name:"高级血清",icon:"🧪",type:"medicine",heal:100,price:38000},
+
+  // 修理包
+  {name:"简易修理包",icon:"🛠️",type:"repair",repair:30,price:1200},
+  {name:"标准修理包",icon:"🛠️",type:"repair",repair:60,price:3200},
+  {name:"高级修理包",icon:"🛠️",type:"repair",repair:100,price:8500},
+  {name:"纳米修理包",icon:"⚙️",type:"repair",repair:180,price:42000},
+];
+
+// ====================== 战备总值计算（按你规则） ======================
+function calcTotalValue(){
+  let weaponVal = player.weapon.price || 0;
+  let headVal = player.head > 0 ? (warehouse.find(x=>x.type==='head'&&x.val==player.head)?.price || 0) : 0;
+  let armorVal = 0;
+  if(player.armor > 0){
+    let basePrice = warehouse.find(x=>x.type==='armor'&&x.val==player.armor)?.price || 0;
+    if(player.armorBroken){
+      armorVal = Math.floor(basePrice * 0.3); // 破损=30%价值
+    }else{
+      armorVal = basePrice; // 完好=100%
+    }
+  }
+  return weaponVal + headVal + armorVal;
+}
+
+function getArmorStatusText(){
+  if(player.armor <= 0) return "无护甲";
+  if(player.armorBroken) return "破损";
+  return "完好";
+}
+
+// ====================== 界面函数 ======================
+function goMain(){hideAll();show('main');renderAll()}
+function goReady(){hideAll();show('ready');renderReady()}
+function goMap(){hideAll();show('map');renderMap()}
+function goShop(){hideAll();show('shop');renderShop()}
+function goWarehouse(){hideAll();show('warehouse');renderWarehouseSell()}
+function goValue(){hideAll();show('value');renderValueDetail()}
+function hideAll(){document.querySelectorAll('.stage').forEach(s=>s.classList.remove('active'))}
+function show(id){document.getElementById(id).classList.add('active')}
+
+function renderAll(){
+  document.getElementById('money').textContent = `货币：${money.toLocaleString()}`;
+  const et = `当前装备：${player.weapon.name} | 甲：${player.currArmor} | 头：${player.currHead}`;
+  document.getElementById('current-equip').textContent = et;
+  const st = `技能：${skill.name||'未选择'} | 充能：${skill.charge}/${skill.maxCharge}`;
+  document.getElementById('skill-info').textContent = st;
+  const tv = calcTotalValue();
+  const ast = getArmorStatusText();
+  document.getElementById('value-info').textContent = `战备总值：${tv.toLocaleString()} | 护甲状态：${ast}`;
+  saveData();
+}
+
+// 战备总值详情页
+function renderValueDetail(){
+  const tv = calcTotalValue();
+  const ast = getArmorStatusText();
+  const ad = player.armorDurability;
+  const am = player.armorMaxDurability;
+  const ap = am > 0 ? Math.floor(ad/am*100) : 0;
+  const detail = `
+    <div>武器：${player.weapon.name}（价值：${(player.weapon.price||0).toLocaleString()}）</div>
+    <div>头盔：${player.currHead>0 ? player.currHead+'耐久' : '无'}（价值：${player.currHead>0 ? (warehouse.find(x=>x.type==='head'&&x.val==player.currHead)?.price||0).toLocaleString() : 0}）</div>
+    <div>护甲：${player.currArmor>0 ? player.currArmor+'耐久' : '无'}（状态：${ast}，耐久：${ad}/${am}（${ap}%），价值：${tv.toLocaleString()}）</div>
+    <div style="margin-top:8px;font-weight:bold">战备总值：${tv.toLocaleString()}</div>
+  `;
+  document.getElementById('value-detail').innerHTML = detail;
+}
+
+// 战备穿戴（护甲=满耐久，头盔/武器正常）
+function renderReady(){
+  const el = document.getElementById('ready-list');
+  el.innerHTML = '';
+  warehouse.forEach((it,i)=>{
+    const canWear = it.type === 'gun' || it.type === 'armor' || it.type === 'head';
+    const d = document.createElement('div');
+    d.className = 'bag-item';
+    d.innerHTML = `
+      <div>${it.icon}</div>
+      <div>${it.name}</div>
+      ${canWear ? `<button onclick="wearInReady(${i})">穿戴</button>` : ''}
+    `;
+    el.appendChild(d);
+  })
+}
+function wearInReady(idx){
+  const it = warehouse[idx];
+  if(it.type === 'gun'){
+    player.weapon = {...it};
+  }
+  if(it.type === 'armor'){
+    player.armor = it.val;
+    player.currArmor = it.val;
+    player.armorMaxDurability = it.val;
+    player.armorDurability = it.val;
+    player.armorBroken = false; // 穿戴=满耐久=完好
+  }
+  if(it.type === 'head'){
+    player.head = it.val;
+    player.currHead = it.val;
+  }
+  renderAll();
+  alert('穿戴成功');
+}
+
+// ====================== 使用药物 ======================
+function useMedicine(){
+  if(enemyTurnLock)return;
+  let idx = backpack.findIndex(i=>i.type==='medicine');
+  if(idx===-1){alert('没有药物');return;}
+  let item = backpack[idx];
+  addFlog(`使用 ${item.name}…（1回合）`);
+  backpack.splice(idx,1);
+  setTimeout(()=>{
+    battle.hp = Math.min(100, battle.hp + item.heal);
+    addFlog(`恢复 ${item.heal} 点HP`);
+    renderFight();
+    enemyTurnLock = true;
+    setTimeout(enemyAtk, 600);
+  }, 600);
+}
+
+// ====================== 修理护甲（只能修到满，破损→完好）======================
+function useRepair(){
+  if(enemyTurnLock)return;
+  let idx = backpack.findIndex(i=>i.type==='repair');
+  if(idx===-1){alert('没有修理包');return;}
+  let item = backpack[idx];
+  addFlog(`使用 ${item.name}…（1回合）`);
+  backpack.splice(idx,1);
+  setTimeout(()=>{
+    player.armorDurability = Math.min(player.armorMaxDurability, player.armorDurability + item.repair);
+    battle.armor = player.armorDurability;
+    if(player.armorDurability >= player.armorMaxDurability){
+      player.armorBroken = false;
+      addFlog('护甲修复至满耐久，破损状态已解除！');
+    }else{
+      addFlog(`修复 ${item.repair} 点护甲耐久`);
+    }
+    renderFight();
+    enemyTurnLock = true;
+    setTimeout(enemyAtk, 600);
+  }, 600);
+}
+
+// ====================== 战斗扣护甲耐久 → 破损 → 不能分散攻击 ======================
+function atk(isHeavy){
+  if(enemyTurnLock)return;
+  // 破损护甲禁止重击（分散攻击）
+  if(isHeavy && player.armorBroken){
+    alert('护甲已破损，无法进行重击（分散攻击）！');
+    return;
+  }
+  let dmg=player.weapon.dmg;
+  if(player.weapon.type==='gun')dmg+=Math.floor(battle.level*1.5);
+  if(isHeavy){if(Math.random()<0.5){dmg*=2;addFlog('重击暴击！')}else{dmg=0;addFlog('重击空枪！')}}
+  let real=dmg;
+  if(enemy.armor>0){const ab=Math.min(enemy.armor,real*0.7);enemy.armor-=ab;real-=ab;}
+  enemy.hp=Math.max(0,enemy.hp-real);
+  addFlog(`造成 ${real} 伤害`);renderFight();
+  if(enemy.hp<=0){win();return;}
+  enemyTurnLock=true;setTimeout(enemyAtk,800);
+}
+
+function enemyAtk(){
+  if(enemy.disarm){addFlog('敌人被缴械');enemy.disarm=false;enemyTurnLock=false;skillCharge();return}
+  let dmg=25+battle.level*8;
+  if(player.weapon.type==='melee'&&Math.random()<0.5){dmg*=2;addFlog('敌人暴击！')}
+  let real=dmg;
+  // 护盾先吸收
+  if(battle.shield>0){const absorb=Math.min(battle.shield,real);battle.shield-=absorb;real-=absorb;}
+  // 护甲扣耐久（不是扣护甲值）
+  if(real>0 && player.armorDurability>0){
+    const armorAbsorb = Math.min(player.armorDurability, real * 0.7);
+    player.armorDurability -= armorAbsorb;
+    real -= armorAbsorb;
+    battle.armor = player.armorDurability;
+    // 耐久归零→破损
+    if(player.armorDurability <= 0 && !player.armorBroken){
+      player.armorBroken = true;
+      player.armorDurability = 0;
+      addFlog('护甲耐久耗尽，变为破损状态！无法重击！');
+    }
+  }
+  // 最后扣血
+  battle.hp=Math.max(0,battle.hp-real);
+  addFlog(`敌人造成 ${dmg} 伤害`);renderFight();
+  enemyTurnLock=false;skillCharge();
+  if(battle.hp<=0){addFlog('你被击倒！');setTimeout(playerDead,1500);}
+}
+
+// ====================== 其余逻辑（地图、保险箱、电脑、商店、仓库）全保留 ======================
+function renderMap(){
+  const el=document.getElementById('map-list');el.innerHTML='';
+  maps.forEach((m,i)=>{
+    const d=document.createElement('div');d.className='map-item';
+    d.innerHTML=`<h4>${m.name}</h4><p>保险:${m.safe} 电脑:${m.pc} 战备:${m.need}</p>
+    <button class="btn-go" onclick="enterMapSkill(${i})">进入</button>`;
+    el.appendChild(d);
+  })
+}
+function enterMapSkill(idx){currentMap=idx;hideAll();show('skill-pick')}
+function pickSkill(id){
+  skill.id=id;skill.charge=1;skill.counter=0;
+  if(id===1)skill.name='急救';if(id===2)skill.name='缴械';
+  if(id===3)skill.name='扫描';if(id===4)skill.name='盾牌';
+  startMap(currentMap);
+}
+function startMap(idx){
+  const m=maps[idx];
+  if(money<m.need){alert('战备不足');return}
+  battle={hp:100,armor:player.armorDurability,head:player.currHead,shield:0,maxEnemy:12,enemyCount:0,level:m.level,safeCount:m.safe,pcCount:m.pc,noEncounter:false};
+  backpack=[];secureBox=[];tempLoot=[];
+  hideAll();show('battle');renderBattle();
+  addBlog(`进入：${m.name}，技能：${skill.name}`);
+}
+function renderBattle(){
+  document.getElementById('bh').textContent=battle.hp;
+  document.getElementById('bh-bar').style.width=battle.hp+'%';
+  document.getElementById('bs').textContent=battle.shield;
+  document.getElementById('bs-bar').style.width=Math.min(battle.shield,100)+'%';
+  document.getElementById('ba').textContent=battle.armor;
+  document.getElementById('ba-bar').style.width=player.armorMaxDurability>0 ? battle.armor/player.armorMaxDurability*100+'%' : '0%';
+  document.getElementById('ec').textContent=battle.enemyCount;
+  document.getElementById('em').textContent=battle.maxEnemy;
+  const bet=`武器：${player.weapon.name} | 甲：${battle.armor} | 头：${battle.head}`;
+  document.getElementById('battle-equip').textContent=bet;
+  const bst=`技能：${skill.name} | 充能：${skill.charge}/${skill.maxCharge}`;
+  document.getElementById('battle-skill').textContent=bst;
+  const tv = calcTotalValue();
+  const ast = getArmorStatusText();
+  document.getElementById('battle-value').textContent = `战备总值：${tv.toLocaleString()} | 护甲状态：${ast}`;
+  renderBagAndSecure();
+}
+function addBlog(t){
+  const l=document.getElementById('blog');l.innerHTML+=`<div>${t}</div>`;l.scrollTop=l.scrollHeight;
+}
+function renderBagAndSecure(){
+  const bagEl=document.getElementById('bag');bagEl.innerHTML='';
+  backpack.forEach((it,i)=>{
+    const d=document.createElement('div');d.className='bag-item';
+    d.innerHTML=`<div>${it.icon}</div><div>${it.name}</div><button style="font-size:10px" onclick="toSecure(${i})">入箱</button>`;
+    bagEl.appendChild(d);
+  });
+  const secEl=document.getElementById('secure-box');secEl.innerHTML='';
+  secureBox.forEach(it=>{
+    const d=document.createElement('div');d.className='bag-item';
+    d.innerHTML=`<div style="color:#0ff">${it.icon}</div><div>${it.name}</div>`;
+    secEl.appendChild(d);
+  });
+}
+function toSecure(idx){
+  if(secureBox.length>=SECURE_MAX){alert('安全箱已满');return}
+  const item=backpack[idx];
+  if(item.type==='melee'){alert('战备不能入箱');return}
+  secureBox.push(item);backpack.splice(idx,1);renderBagAndSecure();
+}
+function backBattle(){enemy.disarm=false;hideAll();show('battle')}
+function evacuate(){
+  secureBox.forEach(it=>warehouse.push(it));
+  backpack.forEach(it=>warehouse.push(it));
+  secureBox=[];backpack=[];
+  hideAll();show('main');alert('撤离成功');renderAll();
+}
+function playerDead(){
+  backpack=[];
+  secureBox.forEach(it=>warehouse.push(it));
+  secureBox=[];
+  hideAll();show('main');alert('你被击倒！仅安全箱保留');
+  renderAll();
+}
+function startFight(){
+  if(battle.noEncounter){battle.noEncounter=false;addBlog('扫描生效');return}
+  if(battle.enemyCount>=battle.maxEnemy){alert('敌人已满');return}
+  enemy={hp:80+battle.level*25,armor:30+battle.level*15,disarm:false};
+  enemyTurnLock=false;hideAll();show('fight');renderFight();addFlog('遭遇敌人！');
+}
+function renderFight(){
+  document.getElementById('pfh').textContent=battle.hp;
+  document.getElementById('pfh-bar').style.width=battle.hp+'%';
+  document.getElementById('pfs').textContent=battle.shield;
+  document.getElementById('pfs-bar').style.width=Math.min(battle.shield,100)+'%';
+  document.getElementById('pfa').textContent=player.armorMaxDurability;
+  document.getElementById('pfa-bar').style.width=player.armorMaxDurability>0 ? battle.armor/player.armorMaxDurability*100+'%' : '0%';
+  document.getElementById('efh').textContent=enemy.hp;
+  document.getElementById('efh-bar').style.width=enemy.hp+'%';
+  document.getElementById('efa').textContent=enemy.armor;
+  document.getElementById('efa-bar').style.width=enemy.armor/Math.max(enemy.armor,1)*100+'%';
+}
+function addFlog(t){
+  const l=document.getElementById('flog');l.innerHTML+=`<div>${t}</div>`;l.scrollTop=l.scrollHeight;
+}
+function skillCharge(){
+  skill.counter++;
+  if(skill.counter>=skill.cooldown){skill.counter=0;if(skill.charge<skill.maxCharge)skill.charge++;renderBattle()}
+}
+function useBattleSkill(){
+  if(skill.charge<=0){alert('充能不足');return}
+  if(skill.id===1)battle.hp=100,addBlog('急救：回满HP');
+  if(skill.id===3)battle.noEncounter=true,addBlog('扫描：下次不遇敌');
+  if(skill.id===4)battle.shield=100,addBlog('盾牌：100护盾');
+  skill.charge--;renderBattle();
+}
+function useFightSkill(){
+  if(skill.charge<=0){alert('充能不足');return}
+  if(skill.id===1)battle.hp=100,addFlog('急救：回满HP');
+  if(skill.id===2)enemy.disarm=true,addFlog('缴械：敌人无法攻击');
+  if(skill.id===4)battle.shield=100,addFlog('盾牌：100护盾');
+  skill.charge--;renderFight();
+}
+function win(){
+  battle.enemyCount++;addFlog('敌人被击败！');
+  const r=enemyLoot[Math.floor(Math.random()*enemyLoot.length)];
+  backpack.push(r);addFlog(`获得：${r.name}`);
+  renderBagAndSecure();skillCharge();setTimeout(backBattle,1200);
+}
+const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+let realPwd=[],userPwd=[];
+function goSafeBattle(){
+  if(battle.safeCount<=0){alert('保险箱已用完');return}
+  hideAll();show('safe');buildSafe();
+  document.getElementById('safe-grid').innerHTML='';tempLoot=[];
+}
+function buildSafe(){
+  const c=document.getElementById('safe-wheels');c.innerHTML='';
+  realPwd=[];userPwd=[];
+  document.getElementById('safe-pwd').textContent='密码：_____';
+  for(let col=0;col<5;col++){
+    const tg=chars[Math.floor(Math.random()*chars.length)];
+    realPwd.push(tg);userPwd.push('');
+    const colEl=document.createElement('div');colEl.className='wheel-col';
+    const track=document.createElement('div');track.className='wheel-track';
+    for(let i=0;i<12;i++){
+      const ch=i===4?tg:chars[Math.floor(Math.random()*chars.length)];
+      const item=document.createElement('div');
+      item.className='char-item'+(ch===tg?' green':'');
+      item.textContent=ch;
+      item.onclick=()=>{
+        if(ch===tg){userPwd[col]=ch;document.getElementById('safe-pwd').textContent='密码：'+userPwd.join('').padEnd(5,'_')}
+        else alert('请选绿色');
+      };
+      track.appendChild(item);
+    }
+    colEl.appendChild(track);c.appendChild(colEl);
+  }
+}
+function crackSafe(){
+  if(userPwd.join('')!==realPwd.join('')){alert('密码错误');return}
+  battle.safeCount--;
+  let count=Math.floor(Math.random()*5)+1;
+  let pool=[...safeLoot];
+  tempLoot=[];
+  for(let i=0;i<count;i++){
+    let rand=Math.random()*100;
+    let item=pool.find(it=>rand<=it.rate);
+    if(!item)item=pool[0];
+    tempLoot.push(item);
+  }
+  const grid=document.getElementById('safe-grid');grid.innerHTML='';
+  tempLoot.forEach((item,idx)=>{
+    setTimeout(()=>{
+      const slot=document.createElement('div');
+      slot.className='slot slot-1 scanning';slot.style.display='flex';
+      grid.appendChild(slot);
+      setTimeout(()=>{
+        slot.classList.remove('scanning');slot.classList.add(item.color);
+        slot.innerHTML=`<div class="icon">${item.icon}</div><div class="name">${item.name}</div>`;
+      },500);
+    },idx*300);
+  });
+}
+function backBattleFromSafe(){
+  tempLoot.forEach(it=>{backpack.push(it);addBlog(`获得：${it.name}`);});
+  tempLoot=[];hideAll();show('battle');renderBagAndSecure();
+}
+let realPin='';
+function goPcBattle(){
+  if(battle.pcCount<=0){alert('电脑已用完');return}
+  hideAll();show('pc');genMorse();
+  document.getElementById('pc-grid').innerHTML='';tempLoot=[];
+}
+function genMorse(){
+  const a=Math.floor(Math.random()*10),b=Math.floor(Math.random()*10),c=Math.floor(Math.random()*10);
+  realPin=''+a+b+c;
+  const morse=['-----','.----','..---','...--','....-','.....','-....','--...','---..','----.'];
+  document.getElementById('morse').textContent=morse[a]+' '+morse[b]+' '+morse[c];
+}
+function checkPin(){
+  if(document.getElementById('pin').value===realPin){
+    battle.pcCount--;
+    const item=pcLoot[Math.floor(Math.random()*pcLoot.length)];
+    tempLoot=[item];
+    const grid=document.getElementById('pc-grid');grid.innerHTML='';
+    const slot=document.createElement('div');
+    slot.className='slot slot-1 scanning';slot.style.display='flex';
+    grid.appendChild(slot);
+    setTimeout(()=>{
+      slot.classList.remove('scanning');slot.classList.add('bg-blue');
+      slot.innerHTML=`<div class="icon">${item.icon}</div><div class="name">${item.name}</div>`;
+    },600);
+  }else alert('密码错误');
+}
+function backBattleFromPc(){
+  tempLoot.forEach(it=>{backpack.push(it);addBlog(`获得：${it.name}`);});
+  tempLoot=[];hideAll();show('battle');renderBagAndSecure();
+}
+function renderShop(){
+  const el=document.getElementById('shop-list');el.innerHTML='';
+  shop.forEach((it,i)=>{
+    const d=document.createElement('div');d.className='map-item';
+    d.innerHTML=`<div>${it.icon} ${it.name}</div><div>${it.price}</div>
+    <button class="btn-go" onclick="buy(${i})">购买</button>`;
+    el.appendChild(d);
+  })
+}
+function buy(idx){
+  const it=shop[idx];
+  if(money<it.price){alert('余额不足');return}
+  money-=it.price;warehouse.push({...it});renderAll();alert('已存入仓库');
+}
+function renderWarehouseSell(){
+  const el=document.getElementById('ware-sell');el.innerHTML='';
+  warehouse.forEach((it,i)=>{
+    const d=document.createElement('div');d.className='bag-item';
+    d.innerHTML=`<div>${it.icon}</div><div>${it.name}</div><div>${it.price}</div>
+    <button onclick="sellWare(${i})">卖</button>`;
+    el.appendChild(d);
+  });
+}
+function sellWare(idx){
+  money+=warehouse[idx].price;
+  warehouse.splice(idx,1);
+  renderAll();
+  renderWarehouseSell();
+  renderReady();
+}
+
+// 初始化
+loadData();
+goMain();
+</script>
+</body>
+</html>
